@@ -54,8 +54,7 @@ const palette = [
   "#29a9bc",
 ];
 const warning = $("#warning");
-function readCalendar() {
-  const raw = localStorage.getItem("daymark");
+function readCalendar(raw) {
   if (!raw)
     return {
       lists: ["Work", "Personal", "Health", "Home"].map((name, i) => ({
@@ -68,15 +67,30 @@ function readCalendar() {
   const saved = JSON.parse(raw);
   if (
     !Array.isArray(saved.tasks) ||
-    !saved.lists?.length ||
-    saved.tasks.some((task) => !saved.lists[task.list])
+    !Array.isArray(saved.lists) ||
+    !saved.lists.length ||
+    saved.lists.some(
+      (list) =>
+        typeof list?.name !== "string" || typeof list.color !== "string",
+    ) ||
+    saved.tasks.some(
+      (task) =>
+        !Number.isInteger(task?.list) ||
+        !saved.lists[task.list] ||
+        typeof task.name !== "string" ||
+        typeof task.date !== "string" ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(task.date) ||
+        key(new Date(task.date + "T12:00")) !== task.date ||
+        (task.time != null && typeof task.time !== "string"),
+    )
   )
     throw new Error("Invalid calendar");
   return saved;
 }
-let state;
+let state, stored;
 try {
-  state = readCalendar();
+  stored = localStorage.getItem("daymark");
+  state = readCalendar(stored);
 } catch {
   warning.textContent =
     "Cannot open your saved calendar. Check browser storage and reload. Your saved data has been left in place.";
@@ -98,14 +112,59 @@ const view = $("#view"),
 let previous;
 let snapshot = JSON.stringify(state);
 let overdue = false;
+// An open editor holds references into the current calendar. Keep drafts visible
+// until the user closes them, and reject writes based on an outdated copy.
+let unsaved = false;
+function syncCalendar() {
+  if (unsaved || dragged) return;
+  try {
+    const raw = localStorage.getItem("daymark");
+    if (raw === stored) return;
+    if (dialog.open) {
+      $("#conflict").textContent =
+        "Calendar changed in another tab. Copy your edits, close and reopen to continue.";
+      $("#save").disabled = true;
+      $("#remove").disabled = true;
+      return;
+    }
+    state = readCalendar(raw);
+    stored = raw;
+    snapshot = JSON.stringify(state);
+    previous = null;
+    $("#undo").disabled = true;
+    render();
+  } catch {
+    warning.textContent =
+      "Unable to read calendar changes. Check browser storage before editing.";
+  }
+}
+window.addEventListener("storage", (event) => {
+  if (event.key === "daymark" || event.key === null) syncCalendar();
+});
+dialog.addEventListener("close", syncCalendar);
 function save(remember = true) {
   if (remember) previous = snapshot;
   snapshot = JSON.stringify(state);
   $("#undo").disabled = !previous;
   try {
+    if (localStorage.getItem("daymark") !== stored) {
+      if (unsaved) {
+        warning.textContent =
+          "Another tab saved changes. Your unsaved edits are still in this tab only.";
+        render();
+        return;
+      }
+      syncCalendar();
+      warning.textContent =
+        "Another tab updated the calendar. Please retry that change.";
+      return;
+    }
     localStorage.setItem("daymark", snapshot);
+    stored = snapshot;
+    unsaved = false;
     warning.textContent = "";
   } catch {
+    unsaved = true;
     warning.textContent =
       "Changes are only in memory. Free browser storage and save again before leaving.";
   }
@@ -141,6 +200,8 @@ function drawTask(parent, t) {
   };
   row.ondragend = () => {
     dragged = null;
+    calendar.querySelector(".drop")?.classList.remove("drop");
+    syncCalendar();
   };
 }
 function daysGrid(parent, d, small, week) {
@@ -202,8 +263,9 @@ function daysGrid(parent, d, small, week) {
       };
       cell.ondrop = (e) => {
         e.preventDefault();
-        if (dragged) reschedule(dragged, id);
+        const task = dragged;
         dragged = null;
+        if (task) reschedule(task, id);
       };
       byDay.get(id)?.forEach((t) => drawTask(cell, t));
     }
@@ -316,6 +378,10 @@ function edit(t = {}, list = false) {
     (list
       ? '<label>Colour<input type="color" id="color"></label>'
       : '<label>Due date<input id="due" type="date" required min="1000-01-01" max="9999-12-31"></label><label>List<select id="category"></select></label><label>Time (optional)<input type="time" id="time"></label><label>Notes<textarea id="notes" maxlength="2000" rows="3"></textarea></label><label><input id="done" type="checkbox" style="width:auto"> Completed</label>');
+  el($("#fields"), "p", "", "").id = "conflict";
+  $("#conflict").setAttribute("role", "alert");
+  $("#save").disabled = false;
+  $("#remove").disabled = false;
   $("#name").value = t.name || "";
   if (list) {
     $("#color").value = t.color || palette[state.lists.length % palette.length];
@@ -365,6 +431,7 @@ function edit(t = {}, list = false) {
   };
   if (t.sample)
     el($("#fields"), "button", "", "Clear all example tasks", () => {
+      if ($("#save").disabled) return;
       if (confirm("Delete all unedited example tasks?")) {
         state.tasks = state.tasks.filter((x) => !x.sample);
         dialog.close();
@@ -373,6 +440,7 @@ function edit(t = {}, list = false) {
     }).type = "button";
   $("dialog form").onsubmit = (e) => {
     e.preventDefault();
+    if ($("#save").disabled) return;
     const name = $("#name").value.trim();
     if (!name) return $("#name").focus();
     if (list) {
@@ -451,7 +519,13 @@ $("#quick").onsubmit = (event) => {
 $("#add").onclick = () => edit();
 $("#newList").onclick = () => edit({}, true);
 $("#cancel").onclick = () => dialog.close();
-$("#menu").onclick = () => $("aside").classList.add("open");
+$("#menu").onclick = () => {
+  $("aside").classList.add("open");
+  $("#closeSide").focus();
+};
+matchMedia("(max-width: 950px)").addEventListener("change", () => {
+  $("aside").classList.remove("open");
+});
 $("#closeSide").onclick = () => $("aside").classList.remove("open");
 $("#show").onchange = (e) => {
   state.show = e.target.checked;
@@ -460,6 +534,7 @@ $("#show").onchange = (e) => {
 $("#search").onclick = () => {
   toggleQuick(false);
   overdue = false;
+  if ($("#bar").hidden) $("#query").value = "";
   $("#bar").hidden = false;
   $("#query").focus();
   render();
@@ -498,6 +573,7 @@ $("main").addEventListener(
   "click",
   (event) => {
     if (!$("aside").classList.contains("open")) return;
+    event.preventDefault();
     event.stopPropagation();
     $("#closeSide").click();
   },
@@ -531,6 +607,7 @@ render();
 
 function refreshClock() {
   if (document.hidden || dialog.open || dragged) return;
+  syncCalendar();
   const current = new Date();
   if (
     key(current) !== key(now) ||
