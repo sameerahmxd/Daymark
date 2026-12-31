@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Daymark • Task calendar</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <aside>
+      <div class="logo">
+        <svg
+          width="34"
+          height="36"
+          viewBox="0 0 34 36"
+          fill="none"
+          stroke-linecap="round"
+          stroke-width="3"
+        >
+          <rect y="5" width="34" height="30" rx="9" fill="#f56449" />
+          <path stroke="#f56449" d="M10 2v6M24 2v6" />
+          <path stroke="white" d="M10 6v3M24 6v3M10 21l5 5 9-10" /></svg
+        >Daymark<button
+          class="mobile"
+          id="closeSide"
+          aria-label="Close sidebar"
+        >
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <section>
+        <div class="line">
+          <strong id="miniTitle"></strong
+          ><button id="prevMini" aria-label="Previous month">
+            <i data-lucide="chevron-left"></i></button
+          ><button id="nextMini" aria-label="Next month">
+            <i data-lucide="chevron-right"></i>
+          </button>
+        </div>
+        <div id="mini"></div>
+      </section>
+      <section>
+        <div class="line">
+          <strong>My lists</strong
+          ><button id="newList" aria-label="New list">
+            <i data-lucide="plus"></i>
+          </button>
+        </div>
+        <div id="lists"></div>
+      </section>
+      <label class="completed"
+        ><i data-lucide="circle-check"></i>Show completed<input
+          type="checkbox"
+          id="show"
+          checked
+      /></label>
+      <div class="hills"></div>
+    </aside>
+    <main>
+      <header>
+        <button class="mobile" id="menu" aria-label="Open sidebar">
+          <i data-lucide="menu"></i>
+        </button>
+        <h1></h1>
+        <button class="border" id="today">Today</button
+        ><button id="prev" aria-label="Previous period">
+          <i data-lucide="chevron-left"></i></button
+        ><button id="next" aria-label="Next period">
+          <i data-lucide="chevron-right"></i>
+        </button>
+        <button id="search" aria-label="Search tasks">
+          <i data-lucide="search"></i>
+        </button>
+        <label class="view border"
+          ><select id="view" aria-label="Calendar view">
+            <option>Month</option>
+            <option>Week</option>
+            <option>Agenda</option></select
+          ><i data-lucide="chevron-down"></i
+        ></label>
+        <button class="primary" id="add" aria-label="Add task">
+          <i data-lucide="plus"></i><span>Add task</span>
+        </button>
+      </header>
+      <div id="bar" hidden>
+        <input id="query" placeholder="Search tasks" /><button
+          aria-label="Close search"
+          id="clear"
+        >
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div id="calendar"></div>
+    </main>
+    <dialog>
+      <form>
+        <div class="line">
+          <h2></h2>
+          <button type="button" id="cancel" aria-label="Close">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+        <div id="fields"></div>
+        <footer>
+          <button type="button" id="remove">Delete</button
+          ><button class="primary" id="save">Save</button>
+        </footer>
+      </form>
+    </dialog>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

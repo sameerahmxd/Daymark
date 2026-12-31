@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 160">
+<defs><filter id="noise"><feTurbulence baseFrequency=".7" numOctaves="3" stitchTiles="stitch"/></filter><linearGradient id="sun" x2="0" y2="1"><stop stop-color="#ff9461"/><stop offset="1" stop-color="#ffcf95"/></linearGradient></defs>
+<circle cx="176" cy="70" r="35" fill="url(#sun)"/>
+<path fill="#fce5cb" d="M0 86Q40 50 90 77T190 75Q240 53 260 62V160H0"/>
+<path fill="#fac399" d="M0 72C85 72 96 134 260 79V160H0"/>
+<path fill="#f59771" d="M0 153C110 124 170 90 260 75V160H0"/>
+<path fill="#df7458" d="M0 93Q73 98 175 160H0"/>
+<path fill="#ac5142" d="M69 160Q211 116 260 114V160"/>
+<g fill="#713f37"><ellipse cx="32" cy="87" rx="4" ry="21"/><ellipse cx="43" cy="94" rx="3" ry="14"/><ellipse cx="218" cy="109" rx="4" ry="21"/><ellipse cx="230" cy="100" rx="5" ry="28"/></g>
+<path stroke="#784e43" fill="none" stroke-linecap="round" d="M72 40q5-1 8 3 2-6 8-7M98 27q4 0 6 3 2-4 6-5M100 52q4-1 6 2 1-4 5-5"/>
+<path d="M0 0H260V160H0Z" filter="url(#noise)" opacity=".14" style="mix-blend-mode:multiply"/></svg>
