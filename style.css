@@ -5,8 +5,10 @@
   font:
     14px "Inter Variable",
     sans-serif;
-  color: #28282c;
-  --edge: #e8e7e5;
+  color-scheme: light dark;
+  background: light-dark(white, #161719);
+  color: light-dark(#28282c, #f1f1f2);
+  --edge: light-dark(#e8e7e5, #38393e);
   --accent: #ef6047;
 }
 body {
@@ -49,7 +51,7 @@ button {
   border-radius: 9px;
 }
 button:hover {
-  background: #00000009;
+  background: light-dark(#00000009, #ffffff10);
 }
 svg.lucide {
   width: 18px;
@@ -60,7 +62,7 @@ svg.lucide {
 aside {
   width: clamp(242px, 19vw, 288px);
   flex: none;
-  background: #faf9f6;
+  background: light-dark(#faf9f6, #1e1f22);
   border-right: 1px solid var(--edge);
   display: flex;
   flex-direction: column;
@@ -76,7 +78,7 @@ aside {
 }
 section {
   padding: 10px 0 21px;
-  border-bottom: 1px solid #0001;
+  border-bottom: 1px solid var(--edge);
   margin-bottom: 9px;
 }
 .line {
@@ -85,7 +87,7 @@ section {
 .line button {
   width: 28px;
   height: 29px;
-  color: #646467;
+  color: light-dark(#646467, #c2c2c9);
 }
 .line svg.lucide {
   width: 16px;
@@ -113,16 +115,16 @@ h2 {
   border-radius: 50%;
 }
 #mini span {
-  color: #868588;
+  color: light-dark(#868588, #aaaab2);
   font-weight: 550;
   font-size: 11px;
 }
 .out {
-  color: #b9b9ba;
+  color: light-dark(#b9b9ba, #878891);
 }
 .active {
-  background: #ffe2d9;
-  color: #c7442e;
+  background: light-dark(#ffe2d9, #55322c);
+  color: light-dark(#c7442e, #ffb39e);
 }
 .now,
 .now:hover,
@@ -166,7 +168,7 @@ h2 {
 }
 #lists small {
   margin-left: auto;
-  color: #838283;
+  color: light-dark(#838283, #b2b1b9);
   font-size: 12px;
 }
 #lists span,
@@ -177,7 +179,7 @@ h2 {
 }
 .completed {
   margin: 6px 0;
-  color: #57575a;
+  color: light-dark(#57575a, #d0d0d5);
 }
 .completed input {
   appearance: none;
@@ -185,7 +187,7 @@ h2 {
   width: 32px;
   height: 19px;
   border-radius: 20px;
-  background: #ccc;
+  background: light-dark(#ccc, #52545b);
   padding: 3px;
   cursor: pointer;
 }
@@ -227,11 +229,11 @@ h1 {
   margin: 0 24px 0 0;
 }
 h1 span {
-  color: #888889;
+  color: light-dark(#888889, #b1b2bb);
   font-weight: 420;
 }
 .border {
-  border: 1px solid #dedede;
+  border: 1px solid light-dark(#dedede, #45474d);
   padding: 0 15px;
   border-radius: 9px;
   height: 39px;
@@ -271,12 +273,12 @@ h1 span {
 .weekday {
   text-transform: uppercase;
   font-size: 11px;
-  color: #77777c;
+  color: light-dark(#77777c, #babac2);
   font-weight: 620;
   letter-spacing: 1px;
   display: grid;
   place-items: center;
-  background: #fbfbfa;
+  background: light-dark(#fbfbfa, #212225);
 }
 .cell {
   border-top: 1px solid var(--edge);
@@ -289,10 +291,10 @@ h1 span {
   border-right: 1px solid var(--edge);
 }
 .cell:hover {
-  background: #fcfbfa;
+  background: light-dark(#fcfbfa, #222326);
 }
 .cell.current {
-  background: #fff8f4;
+  background: light-dark(#fff8f4, #312420);
 }
 .date {
   width: 28px;
@@ -303,8 +305,11 @@ h1 span {
   font-weight: 560;
 }
 .task {
-  background: color-mix(in srgb, var(--color) 15%, white);
-  color: color-mix(in srgb, var(--color) 65%, black);
+  background: color-mix(in srgb, var(--color) 15%, light-dark(white, #222328));
+  color: light-dark(
+    color-mix(in srgb, var(--color) 65%, black),
+    color-mix(in srgb, var(--color) 34%, white)
+  );
   display: flex;
   align-items: center;
   margin-bottom: 4px;
@@ -314,7 +319,7 @@ h1 span {
   height: 26px;
 }
 .task:hover {
-  background: color-mix(in srgb, var(--color) 23%, white);
+  background: color-mix(in srgb, var(--color) 23%, light-dark(white, #222328));
 }
 .task button {
   padding: 0;
@@ -365,11 +370,11 @@ form input,
 form select,
 #query {
   padding: 10px;
-  border: 1px solid #ddd;
+  border: 1px solid light-dark(#ddd, #54555e);
   border-radius: 8px;
   width: 100%;
   margin-top: 6px;
-  background: white;
+  background: light-dark(white, #1a1b1e);
 }
 footer {
   margin-top: 24px;
@@ -378,7 +383,7 @@ footer {
   margin-left: auto;
 }
 #remove {
-  color: #cf382a;
+  color: light-dark(#cf382a, #ff9488);
 }
 #bar {
   margin-bottom: 15px;
@@ -482,10 +487,10 @@ footer {
   width: 30px;
   justify-content: center;
   font-size: 11px;
-  color: #646467;
+  color: light-dark(#646467, #c2c2c9);
 }
 .cell.drop {
-  background: #ffebe4;
+  background: light-dark(#ffebe4, #492e29);
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
@@ -497,7 +502,7 @@ footer {
   display: block;
   width: 100%;
   margin-top: 6px;
-  border: 1px solid #ddd;
+  border: 1px solid light-dark(#ddd, #54555e);
   border-radius: 8px;
   font: inherit;
   padding: 10px;
@@ -544,18 +549,18 @@ footer {
 }
 #tools button {
   font-size: 13px;
-  color: #55555b;
+  color: light-dark(#55555b, #d2d3da);
   padding: 0 10px;
 }
 #tools #late[aria-pressed="true"] {
-  background: #ffebe4;
-  color: #a12d1a;
+  background: light-dark(#ffebe4, #492e29);
+  color: light-dark(#a12d1a, #ffb19f);
 }
 #quickOpen {
   margin-left: auto;
 }
 #tools button:disabled {
-  color: #868588;
+  color: light-dark(#868588, #aaaab2);
   cursor: default;
 }
 #quick input {
@@ -568,5 +573,65 @@ footer {
   width: 100%;
   overflow-wrap: anywhere;
   font-size: 13px;
-  color: #56565b;
+  color: light-dark(#56565b, #bdbdc5);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+dialog,
+select option {
+  background: light-dark(white, #242529);
+}
+#notes {
+  color: inherit;
+  background: light-dark(white, #1a1b1e);
+}
+[data-theme="dark"] .hills {
+  opacity: 0.65;
+}
+@media (prefers-color-scheme: dark) {
+  [data-theme="system"] .hills {
+    opacity: 0.65;
+  }
+}
+.appearance {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 9px;
+}
+.appearance:hover {
+  background: light-dark(#00000009, #ffffff10);
+}
+.appearance:focus-within {
+  outline: 2px solid currentColor;
+}
+.appearance svg {
+  display: none;
+}
+[data-theme="dark"] .lucide-moon,
+[data-theme="light"] .lucide-sun,
+[data-theme="system"] .lucide-monitor {
+  display: block;
+}
+#theme {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+@media (max-width: 390px) {
+  #tools {
+    gap: 2px;
+  }
+  #tools button {
+    padding: 0 6px;
+  }
 }

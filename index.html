@@ -3,6 +3,13 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <script>
+      try {
+        const theme = localStorage.getItem("daymark-theme");
+        if (theme === "dark" || theme === "light")
+          document.documentElement.dataset.theme = theme;
+      } catch {}
+    </script>
     <title>Daymark • Task calendar</title>
     <link rel="stylesheet" href="/style.css" />
   </head>
@@ -89,6 +96,15 @@
           Quick add
         </button>
         <button id="undo" disabled>Undo</button>
+        <label class="appearance" title="Change appearance">
+          <i data-lucide="moon"></i><i data-lucide="sun"></i
+          ><i data-lucide="monitor"></i>
+          <select id="theme" aria-label="Appearance">
+            <option value="system">System</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+          </select>
+        </label>
       </div>
       <form id="quick" hidden>
         <input

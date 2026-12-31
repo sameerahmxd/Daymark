@@ -9,6 +9,9 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Moon,
+  Sun,
+  Monitor,
   CircleCheck,
 } from "lucide";
 createIcons({
@@ -20,10 +23,31 @@ createIcons({
     ChevronDown,
     ChevronLeft,
     ChevronRight,
+    Moon,
+    Sun,
+    Monitor,
     CircleCheck,
   },
 });
 const $ = (s) => document.querySelector(s);
+const theme = $("#theme");
+function applyTheme(value) {
+  theme.value = value === "dark" || value === "light" ? value : "system";
+  document.documentElement.dataset.theme = theme.value;
+}
+applyTheme(document.documentElement.dataset.theme);
+theme.onchange = () => {
+  applyTheme(theme.value);
+  try {
+    localStorage.setItem("daymark-theme", theme.value);
+  } catch {
+    // The selection still applies for this visit when storage is blocked.
+  }
+};
+window.addEventListener("storage", (event) => {
+  if (event.key === "daymark-theme" || event.key === null)
+    applyTheme(event.newValue);
+});
 function el(parent, tag, cls, text, click) {
   const node = document.createElement(tag);
   node.className = cls;
