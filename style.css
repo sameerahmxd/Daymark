@@ -468,3 +468,69 @@ footer {
     font-size: 10px;
   }
 }
+
+.list-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.list-row button:first-child {
+  min-width: 0;
+  flex: 1;
+}
+#lists .manage {
+  width: 30px;
+  justify-content: center;
+  font-size: 11px;
+  color: #646467;
+}
+.cell.drop {
+  background: #ffebe4;
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+#color {
+  padding: 2px;
+  height: 35px;
+}
+#notes {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  font: inherit;
+  padding: 10px;
+  resize: vertical;
+}
+#warning:not(:empty) {
+  position: fixed;
+  bottom: 12px;
+  left: 5%;
+  right: 5%;
+  padding: 12px;
+  background: #602f24;
+  color: white;
+  z-index: 5;
+}
+.agenda .check {
+  width: 22px;
+  height: 22px;
+}
+@media (max-width: 700px) {
+  form input,
+  form select,
+  #notes,
+  #query {
+    font-size: 16px;
+  }
+  .cell .task button {
+    min-height: 30px;
+  }
+  #lists button {
+    height: 42px;
+  }
+  .cell .task span {
+    padding: 3px 0;
+  }
+}

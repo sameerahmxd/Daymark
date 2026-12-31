@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="/style.css" />
   </head>
   <body>
+    <div id="warning" role="alert"></div>
     <aside>
       <div class="logo">
         <svg
@@ -83,19 +84,20 @@
         </button>
       </header>
       <div id="bar" hidden>
-        <input id="query" placeholder="Search tasks" /><button
-          aria-label="Close search"
-          id="clear"
-        >
+        <input
+          id="query"
+          aria-label="Search tasks, notes and lists"
+          placeholder="Search tasks"
+        /><button aria-label="Close search" id="clear">
           <i data-lucide="x"></i>
         </button>
       </div>
       <div id="calendar"></div>
     </main>
-    <dialog>
+    <dialog aria-labelledby="editorTitle">
       <form>
         <div class="line">
-          <h2></h2>
+          <h2 id="editorTitle"></h2>
           <button type="button" id="cancel" aria-label="Close">
             <i data-lucide="x"></i>
           </button>

@@ -52,52 +52,56 @@ const palette = [
   "#e66189",
   "#29a9bc",
 ];
-const examples = [
-  [1, "Set monthly goals", 1, true],
-  [3, "Team sync", 0],
-  [3, "Grocery run", 3],
-  [5, "Yoga class", 2],
-  [7, "Coffee with Alex", 1],
-  [9, "Design review", 0],
-  [10, "Meal prep", 2],
-  [12, "Pay bills", 3],
-  [12, "Send proposal", 0],
-  [14, "Movie night", 1],
-  [16, "Sprint planning", 0],
-  [17, "Dentist", 2],
-  [19, "Book flights", 1],
-  [19, "Clean kitchen", 3],
-  [21, "Morning run", 2],
-  [23, "Project kickoff", 0],
-  [25, "Dinner plans", 1],
-  [26, "Water plants", 3],
-  [28, "Gym session", 2],
-  [30, "Monthly report", 0],
-  [31, "Family dinner", 1],
-];
-const state = JSON.parse(localStorage.getItem("daymark")) || {
-  lists: ["Work", "Personal", "Health", "Home"].map((name, i) => ({
-    name,
-    color: palette[i],
-  })),
-  tasks: examples
-    .map(([day, name, list, done]) => ({
-      name,
-      list,
-      done,
-      date: key(date(month(now), day - 1)),
-      sample: true,
-    }))
-    .filter((t) => t.date.slice(0, 7) === key(now).slice(0, 7)),
-  show: true,
-};
+const warning = $("#warning");
+function readCalendar() {
+  const raw = localStorage.getItem("daymark");
+  if (!raw)
+    return {
+      lists: ["Work", "Personal", "Health", "Home"].map((name, i) => ({
+        name,
+        color: palette[i],
+      })),
+      tasks: [],
+      show: true,
+    };
+  const saved = JSON.parse(raw);
+  if (
+    !Array.isArray(saved.tasks) ||
+    !saved.lists?.length ||
+    saved.tasks.some((task) => !saved.lists[task.list])
+  )
+    throw new Error("Invalid calendar");
+  return saved;
+}
+let state;
+try {
+  state = readCalendar();
+} catch {
+  warning.textContent =
+    "Cannot open your saved calendar. Check browser storage and reload. Your saved data has been left in place.";
+  $("main").inert = true;
+  $("aside").inert = true;
+  throw new Error("Calendar storage unavailable");
+}
+let dragged;
+function reschedule(task, day) {
+  task.date = day;
+  task.sample = false;
+  save();
+}
 let focus = date(now),
   mini = month(now);
 const view = $("#view"),
   dialog = $("dialog"),
   calendar = $("#calendar");
 function save() {
-  localStorage.setItem("daymark", JSON.stringify(state));
+  try {
+    localStorage.setItem("daymark", JSON.stringify(state));
+    warning.textContent = "";
+  } catch {
+    warning.textContent =
+      "Changes are only in memory. Free browser storage and save again before leaving.";
+  }
   render();
 }
 function jump(d) {
@@ -113,12 +117,23 @@ function drawTask(parent, t) {
   row.style.setProperty("--color", state.lists[t.list].color);
   const check = el(row, "button", "check", t.done ? "✓" : "", () => {
     t.done = !t.done;
+    t.sample = false;
     save();
   });
   check.ariaLabel = (t.done ? "Reopen " : "Complete ") + t.name;
   const btn = el(row, "button", "", "", () => edit(t));
-  btn.title = t.name;
-  el(btn, "span", "", t.name);
+  const label = [t.time, t.name].filter(Boolean).join(" ");
+  btn.title = [label, t.notes].filter(Boolean).join("\n");
+  el(btn, "span", "", label);
+  row.draggable = true;
+  row.ondragstart = (e) => {
+    dragged = t;
+    e.dataTransfer.setData("text/plain", t.name);
+    e.dataTransfer.effectAllowed = "move";
+  };
+  row.ondragend = () => {
+    dragged = null;
+  };
 }
 function daysGrid(parent, d, small, week) {
   parent.replaceChildren();
@@ -132,6 +147,12 @@ function daysGrid(parent, d, small, week) {
     ? 1
     : Math.ceil((month(d).getDay() + date(month(d, 1), -1).getDate()) / 7);
   parent.style.setProperty("--rows", rows);
+  const byDay = new Map();
+  if (!small)
+    for (const task of visible()) {
+      if (!byDay.has(task.date)) byDay.set(task.date, []);
+      byDay.get(task.date).push(task);
+    }
   for (let i = 0; i < rows * 7; i++) {
     const day = date(start, i),
       id = key(day),
@@ -162,16 +183,32 @@ function daysGrid(parent, d, small, week) {
       },
     );
     btn.ariaLabel = (small ? "Go to " : "Add task on ") + id;
-    if (!small)
-      visible()
-        .filter((t) => t.date === id)
-        .forEach((t) => drawTask(cell, t));
+    if (!small) {
+      cell.ondragover = (e) => {
+        if (!dragged) return;
+        e.preventDefault();
+        cell.classList.add("drop");
+      };
+      cell.ondragleave = (e) => {
+        if (!cell.contains(e.relatedTarget)) cell.classList.remove("drop");
+      };
+      cell.ondrop = (e) => {
+        e.preventDefault();
+        if (dragged) reschedule(dragged, id);
+        dragged = null;
+      };
+      byDay.get(id)?.forEach((t) => drawTask(cell, t));
+    }
   }
 }
 function visible() {
-  return state.tasks.filter(
-    (t) => !state.lists[t.list].hidden && (state.show || !t.done),
-  );
+  return state.tasks
+    .filter((t) => !state.lists[t.list].hidden && (state.show || !t.done))
+    .sort(
+      (a, b) =>
+        a.date.localeCompare(b.date) ||
+        (a.time || "").localeCompare(b.time || ""),
+    );
 }
 function render() {
   $("h1").textContent = format(focus, { month: "long" }) + " ";
@@ -180,10 +217,13 @@ function render() {
   daysGrid($("#mini"), mini, true, false);
   $("#lists").replaceChildren();
   state.lists.forEach((l, i) => {
-    const btn = el($("#lists"), "button", "", "", () => {
+    const line = el($("#lists"), "div", "list-row", "");
+    const btn = el(line, "button", "", "", () => {
       l.hidden = !l.hidden;
       save();
     });
+    const manage = el(line, "button", "manage", "•••", () => edit(l, true));
+    manage.ariaLabel = "Edit list " + l.name;
     btn.ariaPressed = String(!l.hidden);
     btn.style.setProperty("--color", l.color);
     el(btn, "b", l.hidden ? "off" : "", l.hidden ? "" : "✓");
@@ -205,13 +245,14 @@ function render() {
     return daysGrid(calendar, focus, false, view.value === "Week");
   calendar.replaceChildren();
   let last;
-  for (const t of visible()
-    .filter((t) =>
-      searching
-        ? t.name.toLowerCase().includes($("#query").value.toLowerCase())
-        : t.date.startsWith(key(focus).slice(0, 7)),
-    )
-    .sort((a, b) => a.date.localeCompare(b.date))) {
+  for (const t of visible().filter((t) =>
+    searching
+      ? [t.name, t.notes, state.lists[t.list].name]
+          .join(" ")
+          .toLowerCase()
+          .includes($("#query").value.trim().toLowerCase())
+      : t.date.startsWith(key(focus).slice(0, 7)),
+  )) {
     if (t.date !== last)
       el(
         calendar,
@@ -228,17 +269,27 @@ function render() {
       : "No visible tasks this month";
 }
 function edit(t = {}, list = false) {
-  const existing = state.tasks.includes(t);
-  $("h2").textContent = list ? "New list" : existing ? "Edit task" : "Add task";
+  const existing = (list ? state.lists : state.tasks).includes(t);
+  $("h2").textContent = list
+    ? existing
+      ? "Edit list"
+      : "New list"
+    : existing
+      ? "Edit task"
+      : "Add task";
   $("#fields").innerHTML =
     "<label>" +
     (list ? "List name" : "Task name") +
     '<input id="name" required maxlength="120" autofocus></label>' +
     (list
-      ? ""
-      : '<label>Due date<input id="due" type="date" required min="1000-01-01" max="9999-12-31"></label><label>List<select id="category"></select></label><label><input id="done" type="checkbox" style="width:auto"> Completed</label>');
+      ? '<label>Colour<input type="color" id="color"></label>'
+      : '<label>Due date<input id="due" type="date" required min="1000-01-01" max="9999-12-31"></label><label>List<select id="category"></select></label><label>Time (optional)<input type="time" id="time"></label><label>Notes<textarea id="notes" maxlength="2000" rows="3"></textarea></label><label><input id="done" type="checkbox" style="width:auto"> Completed</label>');
   $("#name").value = t.name || "";
-  if (!list) {
+  if (list) {
+    $("#color").value = t.color || palette[state.lists.length % palette.length];
+  } else {
+    $("#time").value = t.time || "";
+    $("#notes").value = t.notes || "";
     $("#due").value = t.date || key(focus);
     state.lists.forEach(
       (l, i) => (el($("#category"), "option", "", l.name).value = i),
@@ -251,9 +302,32 @@ function edit(t = {}, list = false) {
       );
     $("#done").checked = !!t.done;
   }
-  $("#remove").hidden = !existing;
+  $("#remove").hidden = !existing || (list && state.lists.length === 1);
   $("#remove").onclick = () => {
-    state.tasks.splice(state.tasks.indexOf(t), 1);
+    if (list) {
+      const index = state.lists.indexOf(t);
+      const destination = state.lists[index === 0 ? 1 : 0];
+      if (
+        !confirm(
+          "Delete " +
+            t.name +
+            "? Its tasks will move to " +
+            destination.name +
+            ".",
+        )
+      )
+        return;
+      state.lists.splice(index, 1);
+      for (const task of state.tasks) {
+        if (task.list === index) {
+          task.list = 0;
+          destination.hidden = false;
+        } else if (task.list > index) task.list--;
+      }
+    } else {
+      if (!confirm("Delete this task?")) return;
+      state.tasks.splice(state.tasks.indexOf(t), 1);
+    }
     dialog.close();
     save();
   };
@@ -269,23 +343,24 @@ function edit(t = {}, list = false) {
     e.preventDefault();
     const name = $("#name").value.trim();
     if (!name) return $("#name").focus();
-    if (list)
-      state.lists.push({
-        name,
-        color: palette[state.lists.length % palette.length],
-      });
-    else {
+    if (list) {
+      Object.assign(t, { name, color: $("#color").value });
+      if (!existing) state.lists.push(t);
+    } else {
       Object.assign(t, {
         name,
         list: +$("#category").value,
         date: $("#due").value,
         done: $("#done").checked,
+        notes: $("#notes").value.trim(),
+        time: $("#time").value,
         sample: false,
       });
       if (!existing) state.tasks.push(t);
       state.lists[t.list].hidden = false;
       $("#bar").hidden = true;
-      jump(new Date(t.date + "T12:00"));
+      focus = new Date(t.date + "T12:00");
+      mini = month(focus);
     }
     dialog.close();
     save();
@@ -307,6 +382,25 @@ $("#search").onclick = () => {
   render();
 };
 $("#query").oninput = render;
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape" || dialog.open) return;
+  if ($("aside").classList.contains("open")) {
+    $("#closeSide").click();
+    $("#menu").focus();
+  } else if (!$("#bar").hidden) {
+    $("#clear").click();
+    $("#search").focus();
+  }
+});
+$("main").addEventListener(
+  "click",
+  (event) => {
+    if (!$("aside").classList.contains("open")) return;
+    event.stopPropagation();
+    $("#closeSide").click();
+  },
+  true,
+);
 $("#clear").onclick = () => {
   $("#bar").hidden = true;
   $("#query").value = "";
