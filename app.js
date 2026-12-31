@@ -57,10 +57,8 @@ const warning = $("#warning");
 function readCalendar(raw) {
   if (!raw)
     return {
-      lists: ["Work", "Personal", "Health", "Home"].map((name, i) => ({
-        name,
-        color: palette[i],
-      })),
+      version: 2,
+      lists: [],
       tasks: [],
       show: true,
     };
@@ -68,15 +66,14 @@ function readCalendar(raw) {
   if (
     !Array.isArray(saved.tasks) ||
     !Array.isArray(saved.lists) ||
-    !saved.lists.length ||
     saved.lists.some(
       (list) =>
         typeof list?.name !== "string" || typeof list.color !== "string",
     ) ||
     saved.tasks.some(
       (task) =>
-        !Number.isInteger(task?.list) ||
-        !saved.lists[task.list] ||
+        (task?.list !== null &&
+          (!Number.isInteger(task?.list) || !saved.lists[task.list])) ||
         typeof task.name !== "string" ||
         typeof task.date !== "string" ||
         !/^\d{4}-\d{2}-\d{2}$/.test(task.date) ||
@@ -85,6 +82,25 @@ function readCalendar(raw) {
     )
   )
     throw new Error("Invalid calendar");
+  if (!saved.version) {
+    saved.tasks = saved.tasks.filter((task) => task.sample !== true);
+    // Remove only unused entries in the original, intact starter set.
+    const defaults = ["Work", "Personal", "Health", "Home"];
+    if (
+      defaults.every(
+        (name, i) =>
+          saved.lists[i]?.name === name && saved.lists[i].color === palette[i],
+      )
+    ) {
+      const used = new Set(saved.tasks.map((task) => task.list));
+      for (let i = defaults.length - 1; i >= 0; i--) {
+        if (used.has(i)) continue;
+        saved.lists.splice(i, 1);
+        for (const task of saved.tasks) if (task.list > i) task.list--;
+      }
+    }
+    saved.version = 2;
+  }
   return saved;
 }
 let state, stored;
@@ -101,7 +117,7 @@ try {
 let dragged;
 function reschedule(task, day) {
   task.date = day;
-  task.sample = false;
+
   save();
 }
 let focus = date(now),
@@ -181,10 +197,10 @@ function drawTask(parent, t) {
   const row = el(parent, "div", "task" + (t.done ? " done" : ""), "", (e) =>
     e.stopPropagation(),
   );
-  row.style.setProperty("--color", state.lists[t.list].color);
+  row.style.setProperty("--color", state.lists[t.list]?.color ?? palette[0]);
   const check = el(row, "button", "check", t.done ? "✓" : "", () => {
     t.done = !t.done;
-    t.sample = false;
+
     save();
   });
   check.ariaLabel = (t.done ? "Reopen " : "Complete ") + t.name;
@@ -273,7 +289,7 @@ function daysGrid(parent, d, small, week) {
 }
 function visible() {
   return state.tasks
-    .filter((t) => !state.lists[t.list].hidden && (state.show || !t.done))
+    .filter((t) => !state.lists[t.list]?.hidden && (state.show || !t.done))
     .sort(
       (a, b) =>
         a.date.localeCompare(b.date) ||
@@ -294,7 +310,7 @@ function render() {
   now = new Date();
   $("#late").textContent =
     "Overdue · " +
-    state.tasks.filter((t) => !state.lists[t.list].hidden && isLate(t)).length;
+    state.tasks.filter((t) => !state.lists[t.list]?.hidden && isLate(t)).length;
   $("#late").ariaPressed = String(overdue);
   if (!$("#quick").hidden) previewTask();
   $("h1").textContent = format(focus, { month: "long" }) + " ";
@@ -337,7 +353,7 @@ function render() {
   let last;
   for (const t of visible().filter((t) =>
     searching
-      ? [t.name, t.notes, state.lists[t.list].name]
+      ? [t.name, t.notes, state.lists[t.list]?.name]
           .join(" ")
           .toLowerCase()
           .includes($("#query").value.trim().toLowerCase())
@@ -359,8 +375,12 @@ function render() {
     calendar.textContent = searching
       ? "No matching tasks"
       : overdue
-        ? "No overdue tasks in visible lists"
+        ? "No overdue tasks"
         : "No visible tasks this month";
+}
+function firstVisibleList() {
+  const index = state.lists.findIndex((list) => !list.hidden);
+  return index < 0 ? null : index;
 }
 function edit(t = {}, list = false) {
   const existing = (list ? state.lists : state.tasks).includes(t);
@@ -389,18 +409,14 @@ function edit(t = {}, list = false) {
     $("#time").value = t.time || "";
     $("#notes").value = t.notes || "";
     $("#due").value = t.date || key(focus);
+    el($("#category"), "option", "", "No list").value = "";
     state.lists.forEach(
       (l, i) => (el($("#category"), "option", "", l.name).value = i),
     );
-    $("#category").value =
-      t.list ??
-      Math.max(
-        0,
-        state.lists.findIndex((l) => !l.hidden),
-      );
+    $("#category").value = (existing ? t.list : firstVisibleList()) ?? "";
     $("#done").checked = !!t.done;
   }
-  $("#remove").hidden = !existing || (list && state.lists.length === 1);
+  $("#remove").hidden = !existing;
   $("#remove").onclick = () => {
     if (list) {
       const index = state.lists.indexOf(t);
@@ -410,7 +426,7 @@ function edit(t = {}, list = false) {
           "Delete " +
             t.name +
             "? Its tasks will move to " +
-            destination.name +
+            (destination?.name ?? "No list") +
             ".",
         )
       )
@@ -418,8 +434,8 @@ function edit(t = {}, list = false) {
       state.lists.splice(index, 1);
       for (const task of state.tasks) {
         if (task.list === index) {
-          task.list = 0;
-          destination.hidden = false;
+          task.list = destination ? 0 : null;
+          if (destination) destination.hidden = false;
         } else if (task.list > index) task.list--;
       }
     } else {
@@ -429,15 +445,6 @@ function edit(t = {}, list = false) {
     dialog.close();
     save();
   };
-  if (t.sample)
-    el($("#fields"), "button", "", "Clear all example tasks", () => {
-      if ($("#save").disabled) return;
-      if (confirm("Delete all unedited example tasks?")) {
-        state.tasks = state.tasks.filter((x) => !x.sample);
-        dialog.close();
-        save();
-      }
-    }).type = "button";
   $("dialog form").onsubmit = (e) => {
     e.preventDefault();
     if ($("#save").disabled) return;
@@ -449,15 +456,14 @@ function edit(t = {}, list = false) {
     } else {
       Object.assign(t, {
         name,
-        list: +$("#category").value,
+        list: $("#category").value === "" ? null : Number($("#category").value),
         date: $("#due").value,
         done: $("#done").checked,
         notes: $("#notes").value.trim(),
         time: $("#time").value,
-        sample: false,
       });
       if (!existing) state.tasks.push(t);
-      state.lists[t.list].hidden = false;
+      if (t.list !== null) state.lists[t.list].hidden = false;
       $("#bar").hidden = true;
       overdue = false;
       focus = new Date(t.date + "T12:00");
@@ -503,11 +509,7 @@ $("#quick").onsubmit = (event) => {
   event.preventDefault();
   const { name, due, time } = previewTask();
   if (!name) return entry.focus();
-  const list = Math.max(
-    0,
-    state.lists.findIndex((l) => !l.hidden),
-  );
-  state.lists[list].hidden = false;
+  const list = firstVisibleList();
   state.tasks.push({ name, date: key(due), time, list, done: false });
   entry.value = "";
   overdue = false;
