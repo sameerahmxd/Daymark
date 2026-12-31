@@ -534,3 +534,39 @@ footer {
     padding: 3px 0;
   }
 }
+#tools,
+#quick:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+#tools button {
+  font-size: 13px;
+  color: #55555b;
+  padding: 0 10px;
+}
+#tools #late[aria-pressed="true"] {
+  background: #ffebe4;
+  color: #a12d1a;
+}
+#quickOpen {
+  margin-left: auto;
+}
+#tools button:disabled {
+  color: #868588;
+  cursor: default;
+}
+#quick input {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 16px;
+}
+#when {
+  width: 100%;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  color: #56565b;
+}

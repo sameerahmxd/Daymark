@@ -1,3 +1,4 @@
+import { parseTask } from "./quick.js";
 import "@fontsource-variable/inter";
 import {
   createIcons,
@@ -31,8 +32,8 @@ function el(parent, tag, cls, text, click) {
   parent.append(node);
   return node;
 }
-const now = new Date(),
-  date = (d, n = 0) =>
+let now = new Date();
+const date = (d, n = 0) =>
     new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 12),
   month = (d, n = 0) => new Date(d.getFullYear(), d.getMonth() + n, 1, 12);
 const key = (d) =>
@@ -94,9 +95,15 @@ let focus = date(now),
 const view = $("#view"),
   dialog = $("dialog"),
   calendar = $("#calendar");
-function save() {
+let previous;
+let snapshot = JSON.stringify(state);
+let overdue = false;
+function save(remember = true) {
+  if (remember) previous = snapshot;
+  snapshot = JSON.stringify(state);
+  $("#undo").disabled = !previous;
   try {
-    localStorage.setItem("daymark", JSON.stringify(state));
+    localStorage.setItem("daymark", snapshot);
     warning.textContent = "";
   } catch {
     warning.textContent =
@@ -105,6 +112,7 @@ function save() {
   render();
 }
 function jump(d) {
+  overdue = false;
   focus = d;
   mini = month(d);
   $("aside").classList.remove("open");
@@ -210,9 +218,26 @@ function visible() {
         (a.time || "").localeCompare(b.time || ""),
     );
 }
+function isLate(task) {
+  const today = key(now);
+  return (
+    !task.done &&
+    (task.date < today ||
+      (task.date === today &&
+        task.time &&
+        task.time < now.toTimeString().slice(0, 5)))
+  );
+}
 function render() {
+  now = new Date();
+  $("#late").textContent =
+    "Overdue · " +
+    state.tasks.filter((t) => !state.lists[t.list].hidden && isLate(t)).length;
+  $("#late").ariaPressed = String(overdue);
+  if (!$("#quick").hidden) previewTask();
   $("h1").textContent = format(focus, { month: "long" }) + " ";
   el($("h1"), "span", "", focus.getFullYear());
+  if (overdue) $("h1").textContent = "Overdue";
   $("#miniTitle").textContent = title(mini);
   daysGrid($("#mini"), mini, true, false);
   $("#lists").replaceChildren();
@@ -240,7 +265,10 @@ function render() {
   });
   $("#show").checked = state.show;
   const searching = !$("#bar").hidden;
-  calendar.classList.toggle("agenda", searching || view.value === "Agenda");
+  calendar.classList.toggle(
+    "agenda",
+    searching || overdue || view.value === "Agenda",
+  );
   if (!calendar.classList.contains("agenda"))
     return daysGrid(calendar, focus, false, view.value === "Week");
   calendar.replaceChildren();
@@ -251,7 +279,9 @@ function render() {
           .join(" ")
           .toLowerCase()
           .includes($("#query").value.trim().toLowerCase())
-      : t.date.startsWith(key(focus).slice(0, 7)),
+      : overdue
+        ? isLate(t)
+        : t.date.startsWith(key(focus).slice(0, 7)),
   )) {
     if (t.date !== last)
       el(
@@ -266,7 +296,9 @@ function render() {
   if (!last)
     calendar.textContent = searching
       ? "No matching tasks"
-      : "No visible tasks this month";
+      : overdue
+        ? "No overdue tasks in visible lists"
+        : "No visible tasks this month";
 }
 function edit(t = {}, list = false) {
   const existing = (list ? state.lists : state.tasks).includes(t);
@@ -339,7 +371,7 @@ function edit(t = {}, list = false) {
         save();
       }
     }).type = "button";
-  $("form").onsubmit = (e) => {
+  $("dialog form").onsubmit = (e) => {
     e.preventDefault();
     const name = $("#name").value.trim();
     if (!name) return $("#name").focus();
@@ -359,6 +391,7 @@ function edit(t = {}, list = false) {
       if (!existing) state.tasks.push(t);
       state.lists[t.list].hidden = false;
       $("#bar").hidden = true;
+      overdue = false;
       focus = new Date(t.date + "T12:00");
       mini = month(focus);
     }
@@ -367,6 +400,54 @@ function edit(t = {}, list = false) {
   };
   dialog.showModal();
 }
+$("#undo").onclick = () => {
+  if (!previous) return;
+  state = JSON.parse(previous);
+  previous = null;
+  save(false);
+};
+$("#late").onclick = () => {
+  overdue = !overdue;
+  $("#bar").hidden = true;
+  render();
+};
+const entry = $("#entry");
+function previewTask() {
+  const task = parseTask(entry.value, new Date(), focus);
+  $("#when").textContent =
+    format(task.due, { dateStyle: "medium" }) +
+    (task.time ? " · " + task.time : "") +
+    (task.name ? " — " + task.name : "");
+  return task;
+}
+function toggleQuick(open) {
+  $("#quick").hidden = !open;
+  $("#quickOpen").ariaExpanded = String(open);
+  if (open) {
+    $("#bar").hidden = true;
+    render();
+    entry.focus();
+  }
+}
+$("#quickOpen").onclick = () => toggleQuick($("#quick").hidden);
+entry.oninput = previewTask;
+$("#quick").onsubmit = (event) => {
+  event.preventDefault();
+  const { name, due, time } = previewTask();
+  if (!name) return entry.focus();
+  const list = Math.max(
+    0,
+    state.lists.findIndex((l) => !l.hidden),
+  );
+  state.lists[list].hidden = false;
+  state.tasks.push({ name, date: key(due), time, list, done: false });
+  entry.value = "";
+  overdue = false;
+  focus = due;
+  mini = month(due);
+  save();
+  entry.focus();
+};
 $("#add").onclick = () => edit();
 $("#newList").onclick = () => edit({}, true);
 $("#cancel").onclick = () => dialog.close();
@@ -377,16 +458,37 @@ $("#show").onchange = (e) => {
   save();
 };
 $("#search").onclick = () => {
+  toggleQuick(false);
+  overdue = false;
   $("#bar").hidden = false;
   $("#query").focus();
   render();
 };
 $("#query").oninput = render;
 document.addEventListener("keydown", (event) => {
-  if (event.key !== "Escape" || dialog.open) return;
+  if (dialog.open) return;
+  if (
+    !event.target.closest("input,textarea,select,[contenteditable]") &&
+    !event.altKey
+  ) {
+    if ((event.ctrlKey || event.metaKey) && event.key === "z" && previous) {
+      event.preventDefault();
+      $("#undo").click();
+      return;
+    }
+    if (!event.ctrlKey && !event.metaKey && event.key === "/") {
+      event.preventDefault();
+      $("#search").click();
+      return;
+    }
+  }
+  if (event.key !== "Escape") return;
   if ($("aside").classList.contains("open")) {
     $("#closeSide").click();
     $("#menu").focus();
+  } else if (!$("#quick").hidden) {
+    toggleQuick(false);
+    $("#quickOpen").focus();
   } else if (!$("#bar").hidden) {
     $("#clear").click();
     $("#search").focus();
@@ -406,10 +508,13 @@ $("#clear").onclick = () => {
   $("#query").value = "";
   render();
 };
-view.onchange = () => $("#clear").click();
+view.onchange = () => {
+  overdue = false;
+  $("#clear").click();
+};
 $("#today").onclick = () => {
   $("#bar").hidden = true;
-  jump(date(now));
+  jump(date(new Date()));
 };
 for (const n of [-1, 1]) {
   const id = n === 1 ? "#next" : "#prev";
@@ -423,3 +528,22 @@ for (const n of [-1, 1]) {
   };
 }
 render();
+
+function refreshClock() {
+  if (document.hidden || dialog.open || dragged) return;
+  const current = new Date();
+  if (
+    key(current) !== key(now) ||
+    state.tasks.some(
+      (task) =>
+        task.time &&
+        task.date === key(current) &&
+        !task.done &&
+        task.time >= now.toTimeString().slice(0, 5) &&
+        task.time < current.toTimeString().slice(0, 5),
+    )
+  )
+    render();
+}
+document.addEventListener("visibilitychange", refreshClock);
+setInterval(refreshClock, 60000);

@@ -83,6 +83,25 @@
           <i data-lucide="plus"></i><span>Add task</span>
         </button>
       </header>
+      <div id="tools">
+        <button id="late" aria-pressed="false">Overdue</button>
+        <button id="quickOpen" aria-expanded="false" aria-controls="quick">
+          Quick add
+        </button>
+        <button id="undo" disabled>Undo</button>
+      </div>
+      <form id="quick" hidden>
+        <input
+          id="entry"
+          required
+          maxlength="120"
+          autocomplete="off"
+          aria-label="Quick task"
+          placeholder="Study tomorrow at 6pm"
+        />
+        <button class="primary">Add</button>
+        <output id="when" for="entry"></output>
+      </form>
       <div id="bar" hidden>
         <input
           id="query"
