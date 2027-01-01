@@ -635,3 +635,362 @@ select option {
     padding: 0 6px;
   }
 }
+/* Planner navigation */
+[hidden] {
+  display: none !important;
+}
+body {
+  --soft: color-mix(in srgb, var(--accent) 13%, transparent);
+  accent-color: var(--accent);
+}
+.logo rect {
+  fill: var(--accent);
+}
+.logo path:first-of-type {
+  stroke: var(--accent);
+}
+#menu {
+  margin-right: 12px;
+}
+#settings {
+  justify-content: flex-start;
+  gap: 10px;
+  flex: none;
+  padding: 0;
+  color: inherit;
+  font-size: 13px;
+}
+@media (min-width: 951px) {
+  .collapsed aside {
+    display: none;
+  }
+}
+.modes,
+#filters,
+.choices,
+.step,
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.modes {
+  padding: 3px;
+  background: light-dark(#f4f3f1, #27282b);
+  border-radius: 10px;
+}
+#tools .modes button {
+  height: 32px;
+}
+#tools .modes button[aria-pressed="true"] {
+  background: light-dark(white, #424349);
+  color: inherit;
+  box-shadow: 0 1px 3px #0001;
+}
+#filters {
+  overflow: auto;
+  flex: none;
+  padding-bottom: 12px;
+}
+#filters button {
+  flex: none;
+  font-size: 13px;
+}
+#filters button[aria-pressed="true"],
+.active,
+.cell.current,
+#tools #late[aria-pressed="true"] {
+  background: var(--soft);
+  color: inherit;
+}
+.active {
+  outline: 1px solid var(--accent);
+}
+#insights,
+.help,
+#hint,
+#preferences p,
+.empty {
+  font-size: 13px;
+  color: light-dark(#66636a, #bebcc2);
+  line-height: 1.5;
+}
+#insights {
+  margin-bottom: 14px;
+}
+.help {
+  width: 100%;
+}
+#hint:empty,
+#conflict:empty {
+  display: none;
+}
+#hint {
+  display: block;
+  margin-top: 10px;
+}
+.todos :is(#today, #prev, #next, .view) {
+  display: none;
+}
+.todos h1 {
+  margin-right: auto;
+}
+.primary,
+.now,
+.now:hover {
+  color: var(--on-accent);
+}
+.primary:hover {
+  background: color-mix(in srgb, var(--accent) 90%, black);
+}
+#calendar.year {
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-rows: none;
+  overflow: auto;
+  gap: 24px;
+  padding: 18px;
+  align-content: start;
+}
+.miniYear {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+}
+.miniYear > * {
+  margin: auto;
+}
+.monthTitle {
+  font-weight: 650;
+}
+.miniYear .marked {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+.task.event {
+  border-left: 3px solid var(--color);
+}
+.eventMark {
+  font-size: 9px;
+}
+.agenda .task {
+  height: auto;
+  min-height: 46px;
+  padding: 4px 10px;
+  gap: 10px;
+}
+.agenda .task button:not(.check) {
+  min-height: 36px;
+  font-size: 14px;
+}
+.agenda .task span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.task .more {
+  flex: none;
+  width: 36px;
+  justify-content: center;
+}
+.task .check {
+  position: relative;
+}
+.task .check:after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+}
+dialog {
+  width: min(480px, 96vw);
+  max-height: 92dvh;
+  overscroll-behavior: contain;
+}
+dialog[open],
+#quick:not([hidden]),
+.notice {
+  animation: appear 0.16s ease-out;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.pair label {
+  min-width: 0;
+}
+form input[type="checkbox"] {
+  width: auto;
+}
+#fields:not(.eventEditor) .eventOnly,
+.eventEditor .taskOnly {
+  display: none;
+}
+.choices {
+  margin-top: 5px;
+  flex-wrap: wrap;
+}
+.choices button {
+  font-size: 12px;
+  padding: 0 7px;
+  height: 32px;
+  background: var(--soft);
+}
+.step {
+  gap: 9px;
+}
+#addStep {
+  margin-top: 8px;
+}
+#actions {
+  width: min(320px, 92vw);
+}
+#actions strong {
+  overflow-wrap: anywhere;
+  display: block;
+  margin-bottom: 10px;
+}
+#actions button,
+#preferences button {
+  min-height: 42px;
+}
+#actions button {
+  width: 100%;
+  justify-content: start;
+}
+#preferences label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#preferences h3 {
+  margin: 20px 0 0;
+}
+#preferences p {
+  margin: 6px 0;
+}
+#preferences button {
+  font-size: 14px;
+}
+.notice {
+  justify-content: space-between;
+  padding: 8px;
+  background: var(--soft);
+  overflow-wrap: anywhere;
+}
+#conflict {
+  color: light-dark(#b03423, #ff9c8a);
+}
+:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+@media (max-width: 760px) {
+  #tools {
+    gap: 2px;
+  }
+  #tools button {
+    padding: 0 6px;
+  }
+  #tools .modes {
+    margin-right: auto;
+  }
+  #quickOpen {
+    margin-left: 0;
+  }
+  #tools .appearance {
+    width: 32px;
+  }
+  #menu {
+    margin: 0;
+  }
+  .todos header {
+    min-height: 68px;
+  }
+  .todos h1 {
+    width: auto;
+  }
+  dialog {
+    padding: 16px;
+  }
+  #calendar.agenda {
+    padding: 10px;
+  }
+  #calendar.year {
+    padding: 12px;
+  }
+  .miniYear button {
+    width: 100%;
+    height: 36px;
+  }
+}
+@media (max-width: 480px) {
+  #tools .modes {
+    flex: 1;
+  }
+  .modes button {
+    flex: 1;
+  }
+  #tools #late {
+    order: 1;
+    width: 100%;
+    height: 32px;
+  }
+  #tools #late[data-empty="true"]:not([aria-pressed="true"]) {
+    display: none;
+  }
+}
+.pickerField {
+  position: relative;
+  min-width: 0;
+}
+.pickerField .choose {
+  position: absolute;
+  right: 0;
+  top: 8px;
+  font-size: 11px;
+  height: 28px;
+  padding: 2px 4px;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.picker {
+  padding: 12px;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  margin-top: 8px;
+}
+.clockGrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  max-height: 160px;
+  overflow: auto;
+}
+#fields .pickerField label {
+  display: block;
+}
+#fields:not(.eventEditor) .pickerField.eventOnly {
+  display: none;
+}
+#times[hidden] {
+  display: none;
+}
+@media (max-width: 390px) {
+  .pickerField .choose {
+    font-size: 10px;
+    padding: 0;
+  }
+}

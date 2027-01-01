@@ -43,3 +43,48 @@ export function parseTask(input, today, fallback) {
   }
   return { name, due, time };
 }
+
+export function parseEntry(input, today, fallback) {
+  let text = input.trim();
+  const event = /^event[: ]+/i.test(text);
+  text = text.replace(/^(event|task)[: ]+/i, "");
+  let priority = 0,
+    repeat = "",
+    end = "";
+  const important = /\s+(!important|!high|!medium)$/i.exec(text);
+  if (important) {
+    priority = important[1].toLowerCase() === "!medium" ? 1 : 2;
+    text = text.slice(0, important.index);
+  }
+  const recurrence =
+    /\s+(daily|weekly|monthly|yearly|every (?:day|week|month|year))$/i.exec(
+      text,
+    );
+  if (recurrence) {
+    const label = recurrence[1].toLowerCase();
+    repeat = label.startsWith("every ")
+      ? { day: "daily", week: "weekly", month: "monthly", year: "yearly" }[
+          label.slice(6)
+        ]
+      : label;
+    text = text.slice(0, recurrence.index);
+  }
+  const range =
+    event &&
+    /(?:\s+to\s+|\s*[-–]\s*)(\d{1,2}(?::\d\d)?\s*(?:am|pm)?)$/i.exec(text);
+  if (range) {
+    end = parseTask("End " + range[1], today, today).time;
+    if (end) text = text.slice(0, range.index);
+  }
+  const parsed = parseTask(text, today, fallback || today);
+  if (!fallback && !event && !repeat && !parsed.time && parsed.name === text)
+    parsed.due = null;
+  if (event && parsed.time && !end) {
+    const hour = Number(parsed.time.slice(0, 2));
+    end =
+      hour === 23
+        ? "23:59"
+        : String(hour + 1).padStart(2, "0") + parsed.time.slice(2);
+  }
+  return { ...parsed, event, priority, repeat, end };
+}

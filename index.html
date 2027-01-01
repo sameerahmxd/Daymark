@@ -10,7 +10,7 @@
           document.documentElement.dataset.theme = theme;
       } catch {}
     </script>
-    <title>Daymark • Task calendar</title>
+    <title>Daymark • Personal planner</title>
     <link rel="stylesheet" href="/style.css" />
   </head>
   <body>
@@ -62,11 +62,14 @@
           id="show"
           checked
       /></label>
+      <button id="settings">
+        <i data-lucide="settings"></i>Settings & data
+      </button>
       <div class="hills"></div>
     </aside>
     <main>
       <header>
-        <button class="mobile" id="menu" aria-label="Open sidebar">
+        <button id="menu" aria-label="Open sidebar">
           <i data-lucide="menu"></i>
         </button>
         <h1></h1>
@@ -83,6 +86,8 @@
           ><select id="view" aria-label="Calendar view">
             <option>Month</option>
             <option>Week</option>
+            <option>Day</option>
+            <option>Year</option>
             <option>Agenda</option></select
           ><i data-lucide="chevron-down"></i
         ></label>
@@ -91,6 +96,10 @@
         </button>
       </header>
       <div id="tools">
+        <div class="modes">
+          <button id="calMode">Calendar</button
+          ><button id="todoMode">To-do</button>
+        </div>
         <button id="late" aria-pressed="false">Overdue</button>
         <button id="quickOpen" aria-expanded="false" aria-controls="quick">
           Quick add
@@ -106,6 +115,9 @@
           </select>
         </label>
       </div>
+      <nav id="filters" aria-label="Smart lists" hidden></nav>
+      <div id="insights" hidden></div>
+      <div id="alerts" role="status"></div>
       <form id="quick" hidden>
         <input
           id="entry"
@@ -113,10 +125,13 @@
           maxlength="120"
           autocomplete="off"
           aria-label="Quick task"
-          placeholder="Enter a task, date and optional time"
+          placeholder="Task or event, date and time"
         />
         <button class="primary">Add</button>
-        <output id="when" for="entry"></output>
+        <small class="help"
+          >Start with “event” for events. Add a weekday, time range, daily or
+          weekly, and !high.</small
+        ><output id="when" for="entry"></output>
       </form>
       <div id="bar" hidden>
         <input
@@ -127,7 +142,7 @@
           <i data-lucide="x"></i>
         </button>
       </div>
-      <div id="calendar"></div>
+      <div id="calendar" aria-label="Planner"></div>
     </main>
     <dialog aria-labelledby="editorTitle">
       <form>
@@ -144,6 +159,110 @@
         </footer>
       </form>
     </dialog>
+    <dialog id="preferences" aria-label="Settings and data">
+      <div class="line">
+        <h2>Settings & data</h2>
+        <button id="closePrefs" aria-label="Close settings">✕</button>
+      </div>
+      <label>Accent <input id="accent" type="color" /></label
+      ><button id="resetAccent">Reset to coral</button>
+      <label><input type="checkbox" id="stats" /> Show task overview</label>
+      <h3>Backup & restore</h3>
+      <p>
+        JSON preserves all lists, tasks, events and planner settings. Restore
+        replaces this browser’s planner.
+      </p>
+      <button id="backup">Download JSON</button
+      ><button id="restore">Restore JSON</button>
+      <h3>Calendar files</h3>
+      <p>
+        Import adds single-day events and tasks. Use local or UTC times and
+        simple daily, weekly, monthly or yearly repeats. Use JSON for subtasks
+        and reminders.
+      </p>
+      <button id="export">Export .ics</button
+      ><button id="import">Import .ics</button>
+      <input type="file" id="file" hidden />
+      <p role="status" id="result"></p>
+      <h3>Shortcuts</h3>
+      <p>
+        N · New task &nbsp; E · Event &nbsp; / · Search &nbsp; Ctrl or ⌘ Z ·
+        Undo
+      </p>
+    </dialog>
+    <dialog id="actions" aria-label="Item actions"></dialog>
+    <template id="itemFields">
+      <div class="pair">
+        <label
+          >Type<select id="kind">
+            <option value="task">Task</option>
+            <option value="event">Event</option>
+          </select></label
+        ><label>List<select id="category"></select></label>
+      </div>
+      <label>Title<input id="name" required maxlength="240" autofocus /></label>
+      <div class="pair">
+        <label
+          >Date<input
+            id="due"
+            type="date"
+            min="1000-01-01"
+            max="9999-12-31" /></label
+        ><label
+          >Repeat<select id="repeat">
+            <option value="">Never</option>
+            <option value="daily">Daily</option>
+            <option value="weekly">Weekly</option>
+            <option value="monthly">Monthly</option>
+            <option value="yearly">Yearly</option>
+          </select></label
+        >
+      </div>
+      <div id="dates" class="choices"></div>
+      <label class="eventOnly"
+        ><input type="checkbox" id="allDay" /> All day</label
+      >
+      <div class="pair" id="times">
+        <label>Start time<input type="time" id="time" /></label
+        ><label class="eventOnly">End time<input type="time" id="end" /></label>
+      </div>
+      <div id="clocks" class="choices"></div>
+      <label class="eventOnly"
+        >Location<input id="location" maxlength="300"
+      /></label>
+      <div class="pair">
+        <label class="taskOnly"
+          >Priority<select id="priority">
+            <option value="0">Normal</option>
+            <option value="1">Medium</option>
+            <option value="2">High</option>
+          </select></label
+        >
+        <label
+          >Remind me<select id="remind">
+            <option value="">Off</option>
+            <option value="0">At start</option>
+            <option value="10">10 min before</option>
+            <option value="30">30 min before</option>
+            <option value="60">1 hour before</option>
+            <option value="1440">1 day before</option>
+          </select></label
+        >
+      </div>
+      <small id="hint"></small>
+      <label
+        >Description / notes<textarea
+          id="notes"
+          maxlength="4000"
+          rows="2"
+        ></textarea>
+      </label>
+      <div class="taskOnly">
+        <div id="steps"></div>
+        <button type="button" id="addStep">+ Subtask</button
+        ><label><input id="done" type="checkbox" /> Completed</label>
+      </div>
+    </template>
     <script type="module" src="/app.js"></script>
   </body>
 </html>
