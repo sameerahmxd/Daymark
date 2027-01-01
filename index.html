@@ -62,6 +62,7 @@
           id="show"
           checked
       /></label>
+      <button id="account" hidden>Sign in</button>
       <button id="settings">
         <i data-lucide="settings"></i>Settings & data
       </button>
@@ -191,6 +192,50 @@
       </p>
     </dialog>
     <dialog id="actions" aria-label="Item actions"></dialog>
+    <dialog id="access" aria-labelledby="accountTitle">
+      <div class="line">
+        <h2 id="accountTitle">Sign in</h2>
+        <button id="dismiss" aria-label="Close account">✕</button>
+      </div>
+      <form id="credentials">
+        <p>
+          Sync your planner across devices. Guest data stays separate on this
+          device.
+        </p>
+        <label
+          >Email<input
+            name="email"
+            type="email"
+            required
+            autocomplete="email"
+            maxlength="254"
+        /></label>
+        <label
+          >Password<input
+            name="password"
+            type="password"
+            required
+            autocomplete="current-password"
+            maxlength="128"
+        /></label>
+        <button class="primary" id="submitAccount">Sign in</button>
+        <button type="button" id="switchAuth">Create account</button>
+        <button type="button" id="guest">Continue as guest</button>
+      </form>
+      <div id="profile" hidden>
+        <p id="identity"></p>
+        <p id="syncStatus" role="status"></p>
+        <button id="retry">Sync now</button>
+        <button id="useCloud" hidden>
+          Discard local edits and load cloud copy
+        </button>
+        <button id="copyGuest" hidden>
+          Copy guest planner into empty account
+        </button>
+        <button id="logout">Sign out</button>
+      </div>
+      <p id="accountNote" role="status"></p>
+    </dialog>
     <template id="itemFields">
       <div class="pair">
         <label

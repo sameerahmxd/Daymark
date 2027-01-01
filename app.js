@@ -129,9 +129,26 @@ function readCalendar(raw) {
   saved.version = 3;
   return saved;
 }
+let storage = {
+  key: "daymark",
+  get: () => localStorage.getItem("daymark"),
+  set: (raw) => localStorage.setItem("daymark", raw),
+};
+if (__BACKEND_URL__ && __PUBLISHABLE_KEY__) {
+  $("main").inert = $("aside").inert = true;
+  try {
+    const { account } = await import("./account.js");
+    storage = (await account(readCalendar, syncCalendar)) || storage;
+  } catch {
+    warning.textContent =
+      "Account unavailable. Using this device’s guest planner. Reload to retry.";
+  } finally {
+    $("main").inert = $("aside").inert = false;
+  }
+}
 let state, stored;
 try {
-  stored = localStorage.getItem("daymark");
+  stored = storage.get();
   state = readCalendar(stored);
 } catch {
   warning.textContent =
@@ -189,7 +206,7 @@ let unsaved = false;
 function syncCalendar() {
   if (unsaved || dragged) return;
   try {
-    const raw = localStorage.getItem("daymark");
+    const raw = storage.get();
     if (raw === stored) return;
     if (dialog.open) {
       $("#conflict").textContent =
@@ -210,7 +227,7 @@ function syncCalendar() {
   }
 }
 window.addEventListener("storage", (event) => {
-  if (event.key === "daymark" || event.key === null) syncCalendar();
+  if (event.key === storage.key || event.key === null) syncCalendar();
 });
 dialog.addEventListener("close", syncCalendar);
 function save(remember = true) {
@@ -219,7 +236,7 @@ function save(remember = true) {
   snapshot = JSON.stringify(state);
   $("#undo").disabled = !previous;
   try {
-    if (localStorage.getItem("daymark") !== stored) {
+    if (storage.get() !== stored) {
       if (unsaved) {
         warning.textContent =
           "Another tab saved changes. Your unsaved edits are still in this tab only.";
@@ -231,7 +248,7 @@ function save(remember = true) {
         "Another tab updated the calendar. Please retry that change.";
       return;
     }
-    localStorage.setItem("daymark", snapshot);
+    storage.set(snapshot);
     stored = snapshot;
     unsaved = false;
     warning.textContent = "";
@@ -1165,3 +1182,5 @@ function reminders() {
 render();
 reminders();
 setInterval(reminders, 30000);
+
+storage.sync?.();

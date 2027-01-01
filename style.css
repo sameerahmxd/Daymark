@@ -994,3 +994,31 @@ form input[type="checkbox"] {
     padding: 0;
   }
 }
+#account {
+  padding: 0;
+  justify-content: flex-start;
+  font-size: 13px;
+  min-height: 40px;
+}
+#access {
+  max-width: 390px;
+}
+#access p {
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+#access button {
+  min-height: 44px;
+}
+#access button:not(#dismiss) {
+  width: 100%;
+}
+#access .primary {
+  margin: 20px 0 6px;
+}
+#dismiss {
+  min-width: 44px;
+}
+#accountNote:empty {
+  display: none;
+}
